@@ -9,7 +9,6 @@ actual ``model_fields`` (Pydantic v2), not only hardcoded denylist strings.
 
 import inspect
 from datetime import datetime, timezone
-from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
 
@@ -23,7 +22,6 @@ from app.schemas import (
     CommonMessage,
     SeparationJobRead,
     SongRead,
-    TagRead,
     UserRead,
 )
 
@@ -34,7 +32,6 @@ APPROVED_CLASSES = {
     "SongRead",
     "AudioFileRead",
     "SeparationJobRead",
-    "TagRead",
     "CommonMessage",
 }
 
@@ -48,9 +45,6 @@ EXPECTED_FIELDS = {
         "purpose",
         "content_type",
         "byte_size",
-        "checksum_sha256",
-        "duration_seconds",
-        "original_filename",
         "created_at",
     },
     SeparationJobRead: {
@@ -64,7 +58,6 @@ EXPECTED_FIELDS = {
         "created_at",
         "updated_at",
     },
-    TagRead: {"id", "slug", "name", "created_at"},
     CommonMessage: {"message"},
 }
 
@@ -108,9 +101,6 @@ def _sample(cls):
             purpose="original",
             content_type="audio/wav",
             byte_size=1234,
-            checksum_sha256="a" * 64,
-            duration_seconds=Decimal("123.45"),
-            original_filename="track.wav",
             created_at=now,
         ),
         SeparationJobRead: dict(
@@ -124,7 +114,6 @@ def _sample(cls):
             created_at=now,
             updated_at=now,
         ),
-        TagRead: dict(id=uuid4(), slug="vocals", name="Vocals", created_at=now),
         CommonMessage: dict(message="ok"),
     }
     return cls(**data[cls])

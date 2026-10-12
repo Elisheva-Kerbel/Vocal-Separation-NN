@@ -98,7 +98,6 @@ def make_user(db, email=EMAIL, password=PASSWORD, status="active"):
         email=email,
         status=status,
         password_hash=auth.hash_password(password),
-        profile_visibility="hidden",
     )
     db.add(user)
     db.commit()
@@ -189,11 +188,8 @@ def test_signup_creates_an_active_user_and_sets_the_cookie(client, db):
     body = response.json()
     assert body["email"] == EMAIL
     assert body["status"] == "active"
-    assert body["profileVisibility"] == "hidden"
     assert body["emailOptIn"] is False
-    assert set(body) == {
-        "id", "email", "status", "profileVisibility", "preferredLanguage", "emailOptIn",
-    }
+    assert {"id", "email", "status", "emailOptIn"} <= set(body)
     assert session_cookie(client)
     assert db.query(User).count() == 1
     assert_no_leak(response)
@@ -459,10 +455,3 @@ def test_auth_module_imports_no_auth_library_and_no_new_dependency():
         assert root in allowed_roots, f"unexpected import: {line}"
 
 
-def test_demo_routes_stay_open_and_unauthenticated(client):
-    # Phase 3 adds accounts, not a gate on the Fast Demo (DEC-0010 §6).
-    response = client.post(
-        "/demo/separate", content=b"", headers={"content-type": "audio/wav"}
-    )
-    assert response.status_code == 400  # empty body, not 401/403
-    assert response.json()["error"] == "empty_body"

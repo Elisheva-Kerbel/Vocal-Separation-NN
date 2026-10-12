@@ -66,18 +66,6 @@ class ModelTier(StrEnum):
     PROFESSIONAL = "professional"
 
 
-class ReportStatus(StrEnum):
-    PENDING = "pending"
-    REVIEWED = "reviewed"
-    ACTIONED = "actioned"
-    DISMISSED = "dismissed"
-
-
-class GrantType(StrEnum):
-    LISTEN = "listen"
-    DOWNLOAD = "download"
-
-
 GOOGLE_OAUTH_SENTINEL = "google_oauth"
 STEM_OUTPUT_CONTENT_TYPE = "audio/wav"
 MAX_TITLE_LENGTH = 256

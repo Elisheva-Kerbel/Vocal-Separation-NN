@@ -35,9 +35,6 @@ DEFERRED_TABLES = {
     "ratings",
     "coupons",
     "coupon_redemptions",
-    "signed_url_grants",
-    "content_reports",
-    "admin_audit_events",
 }
 
 
@@ -99,7 +96,8 @@ def test_migration_embeds_no_credentials_or_url():
     assert "database_url" not in text
 
 
-def test_target_metadata_includes_the_core_tables():
-    # env.py sets target_metadata = Base.metadata; importing app.db registers the
-    # tables, so Alembic autogenerate/upgrade sees exactly these.
-    assert CORE_TABLES <= set(Base.metadata.tables)
+def test_target_metadata_includes_the_active_core_tables():
+    # tags, song_tags and usage_events were removed in p14; the migration file
+    # still creates them but the models no longer exist.
+    active = CORE_TABLES - {"tags", "song_tags", "usage_events"}
+    assert active <= set(Base.metadata.tables)

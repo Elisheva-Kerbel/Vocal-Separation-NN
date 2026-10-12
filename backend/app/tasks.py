@@ -154,24 +154,7 @@ def send_new_song_emails(self, song_title: str, owner_name: str) -> dict:
 def _finalize_usage(db, user_id: uuid.UUID, song_id: uuid.UUID, job_id: uuid.UUID, model_tier: str = ModelTier.BASIC) -> None:
     from sqlalchemy import select
 
-    from app.db.models import DailyUsage, UsageEvent
-
-    existing = db.scalars(
-        select(UsageEvent).where(
-            UsageEvent.song_id == song_id,
-            UsageEvent.event_type == "separation_succeeded",
-        )
-    ).first()
-    if existing:
-        return
-
-    event = UsageEvent(
-        user_id=user_id,
-        song_id=song_id,
-        separation_job_id=job_id,
-        event_type="separation_succeeded",
-    )
-    db.add(event)
+    from app.db.models import DailyUsage
 
     today = datetime.date.today()
     daily = db.scalars(
@@ -181,7 +164,6 @@ def _finalize_usage(db, user_id: uuid.UUID, song_id: uuid.UUID, job_id: uuid.UUI
         )
     ).first()
     if daily:
-        daily.successful_count += 1
         if model_tier == ModelTier.PROFESSIONAL:
             daily.professional_count += 1
         else:
@@ -190,7 +172,6 @@ def _finalize_usage(db, user_id: uuid.UUID, song_id: uuid.UUID, job_id: uuid.UUI
         db.add(DailyUsage(
             user_id=user_id,
             usage_date=today,
-            successful_count=1,
             basic_count=0 if model_tier == ModelTier.PROFESSIONAL else 1,
             professional_count=1 if model_tier == ModelTier.PROFESSIONAL else 0,
         ))

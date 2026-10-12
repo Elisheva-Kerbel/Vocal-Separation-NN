@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import os
 import uuid
 
@@ -85,8 +84,6 @@ async def upload_song(
     if title:
         title = os.path.splitext(title)[0][:MAX_TITLE_LENGTH]
 
-    checksum = hashlib.sha256(data).hexdigest()
-
     try:
         storage.ensure_bucket()
         storage.upload_bytes(data, storage_key, content_type)
@@ -103,8 +100,6 @@ async def upload_song(
         storage_key=storage_key,
         content_type=content_type,
         byte_size=len(data),
-        checksum_sha256=checksum,
-        original_filename=file.filename,
     )
     db.add(audio_file)
 

@@ -15,7 +15,7 @@ from app.db import models  # noqa: F401  ensures the tables are registered
 from app.db.base import Base
 
 APP_DIR = Path(__file__).resolve().parents[2] / "app"
-MODELS_PY = APP_DIR / "db" / "models.py"
+MODELS_PKG = APP_DIR / "db" / "models"
 
 FORBIDDEN_PATH_NAMES = {
     "checkpoint_path",
@@ -109,6 +109,7 @@ def test_no_api_schema_or_service_surface_created():
 
 
 def test_models_module_imports_no_forbidden_clients():
-    source = MODELS_PY.read_text(encoding="utf-8")
-    for forbidden in ("redis", "celery", "boto3", "minio"):
-        assert forbidden not in source, f"forbidden reference: {forbidden}"
+    for py in MODELS_PKG.glob("*.py"):
+        source = py.read_text(encoding="utf-8")
+        for forbidden in ("redis", "celery", "boto3", "minio"):
+            assert forbidden not in source, f"{py.name}: forbidden reference: {forbidden}"

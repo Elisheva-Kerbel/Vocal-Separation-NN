@@ -16,10 +16,9 @@ from app.config import load_settings
 from app.constants import (
     STEM_OUTPUT_CONTENT_TYPE,
     MAX_TITLE_LENGTH,
-    GrantType,
     Visibility,
 )
-from app.db.models import SeparationJob, SignedUrlGrant, Song, User
+from app.db.models import SeparationJob, Song, User
 from app.helpers import api_error, get_audio_file_or_404, validate_purpose
 
 router = APIRouter(prefix="/songs", tags=["songs"])
@@ -114,17 +113,6 @@ def get_song(
     )
 
 
-@router.get("/{song_id}/status")
-def get_song_status(
-    song_id: uuid.UUID,
-    user: User = Depends(current_user),
-    db: DbSession = Depends(get_db),
-) -> dict:
-    song = _get_song_or_404(db, song_id)
-    _check_access(song, user)
-    return {"id": str(song.id), "status": song.status}
-
-
 @router.get("/{song_id}/listen-url/{purpose}", response_model=SignedUrlResponse)
 def get_listen_url(
     song_id: uuid.UUID,
@@ -142,16 +130,6 @@ def get_listen_url(
     settings = load_settings()
     ttl = settings.signed_url_listen_ttl
     url = storage.generate_signed_url(audio_file.storage_key, ttl)
-
-    grant = SignedUrlGrant(
-        audio_file_id=audio_file.id,
-        user_id=user.id,
-        grant_type=GrantType.LISTEN,
-        expires_at=datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=ttl),
-    )
-    db.add(grant)
-    db.commit()
-
     return SignedUrlResponse(url=url, expires_in=ttl, purpose=purpose)
 
 
@@ -173,16 +151,6 @@ def get_download_url(
     ttl = settings.signed_url_download_ttl
     filename = f"{song.title or 'track'}_{purpose}.wav"
     url = storage.generate_signed_url(audio_file.storage_key, ttl, download_filename=filename)
-
-    grant = SignedUrlGrant(
-        audio_file_id=audio_file.id,
-        user_id=user.id,
-        grant_type=GrantType.DOWNLOAD,
-        expires_at=datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=ttl),
-    )
-    db.add(grant)
-    db.commit()
-
     return SignedUrlResponse(url=url, expires_in=ttl, purpose=purpose)
 
 

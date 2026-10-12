@@ -3,21 +3,17 @@
 from __future__ import annotations
 
 import datetime
-import decimal
 import uuid
 
 from sqlalchemy import (
     BigInteger,
-    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
-    Numeric,
     String,
     UniqueConstraint,
     Uuid,
-    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -42,16 +38,12 @@ class Song(CreatedAtMixin, UpdatedAtMixin, Base):
     deleted_at: Mapped[datetime.datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    rights_confirmed: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, server_default=false()
-    )
 
     owner: Mapped["User"] = relationship(back_populates="songs")
     audio_files: Mapped[list["AudioFile"]] = relationship(back_populates="song")
     separation_jobs: Mapped[list["SeparationJob"]] = relationship(
         back_populates="song"
     )
-    song_tags: Mapped[list["SongTag"]] = relationship(back_populates="song")
     ratings: Mapped[list["Rating"]] = relationship(back_populates="song")
 
     __table_args__ = (
@@ -81,11 +73,6 @@ class AudioFile(CreatedAtMixin, UpdatedAtMixin, Base):
     storage_key: Mapped[str] = mapped_column(String(512), nullable=False, unique=True)
     content_type: Mapped[str] = mapped_column(String(128), nullable=False)
     byte_size: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    checksum_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    duration_seconds: Mapped[decimal.Decimal | None] = mapped_column(
-        Numeric, nullable=True
-    )
-    original_filename: Mapped[str | None] = mapped_column(String(512), nullable=True)
 
     song: Mapped["Song"] = relationship(back_populates="audio_files")
 

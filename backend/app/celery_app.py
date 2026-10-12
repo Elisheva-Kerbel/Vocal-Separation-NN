@@ -30,6 +30,8 @@ celery.autodiscover_tasks(["app"])
 
 @worker_process_init.connect
 def _warm_up(**_kwargs):
-    """Pre-warm librosa/numba JIT and audio IO on worker start."""
+    """Pre-warm librosa/numba JIT, audio IO, and Demucs model on worker start."""
     from ai import audio_io
     audio_io.stft(np.zeros(22050, dtype="float32"))
+    from ai.demucs_inference import _load_vocals_model
+    _load_vocals_model()

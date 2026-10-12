@@ -8,7 +8,6 @@ only safe audio metadata. Assertions inspect actual ``model_fields`` and real
 """
 
 from datetime import datetime, timezone
-from decimal import Decimal
 from uuid import uuid4
 
 import pytest
@@ -19,7 +18,6 @@ from app.schemas import (
     CommonMessage,
     SeparationJobRead,
     SongRead,
-    TagRead,
     UserRead,
 )
 
@@ -28,7 +26,6 @@ ALL_SCHEMAS = (
     SongRead,
     AudioFileRead,
     SeparationJobRead,
-    TagRead,
     CommonMessage,
 )
 
@@ -81,9 +78,6 @@ AUDIOFILE_SAFE_FIELDS = {
     "purpose",
     "content_type",
     "byte_size",
-    "checksum_sha256",
-    "duration_seconds",
-    "original_filename",
     "created_at",
 }
 
@@ -112,9 +106,6 @@ def _sample(cls):
             purpose="original",
             content_type="audio/wav",
             byte_size=10,
-            checksum_sha256="a" * 64,
-            duration_seconds=Decimal("1.0"),
-            original_filename="a.wav",
             created_at=now,
         ),
         SeparationJobRead: dict(
@@ -128,7 +119,6 @@ def _sample(cls):
             created_at=now,
             updated_at=now,
         ),
-        TagRead: dict(id=uuid4(), slug="s", name="n", created_at=now),
         CommonMessage: dict(message="ok"),
     }
     return cls(**data[cls])
@@ -174,7 +164,6 @@ def test_audiofile_read_exposes_only_safe_metadata():
 
 
 def test_audiofile_read_rejects_a_smuggled_storage_key():
-    # extra="forbid" makes attaching storage_key a hard error, not a silent leak.
     now = datetime(2026, 1, 1, tzinfo=timezone.utc)
     with pytest.raises(ValidationError):
         AudioFileRead(
@@ -183,9 +172,6 @@ def test_audiofile_read_rejects_a_smuggled_storage_key():
             purpose="original",
             content_type="audio/wav",
             byte_size=10,
-            checksum_sha256=None,
-            duration_seconds=None,
-            original_filename=None,
             created_at=now,
             storage_key="s3://bucket/private-object-key",
         )

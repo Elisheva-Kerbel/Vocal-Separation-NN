@@ -12,7 +12,6 @@ from app.schemas.core import (
     AudioFileRead,
     SeparationJobRead,
     SongRead,
-    TagRead,
     UserRead,
 )
 
@@ -21,6 +20,5 @@ __all__ = [
     "CommonMessage",
     "SeparationJobRead",
     "SongRead",
-    "TagRead",
     "UserRead",
 ]

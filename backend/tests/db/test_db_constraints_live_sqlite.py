@@ -21,7 +21,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.db import models  # noqa: F401  registers the 8 core tables on Base.metadata
 from app.db.base import Base
-from app.db.models import AudioFile, DailyUsage, SongTag, Tag, UsageEvent
+from app.db.models import AudioFile, DailyUsage
 
 
 @pytest.fixture
@@ -35,38 +35,6 @@ def sqlite_engine():
 def _insert(engine, table, **values):
     with engine.begin() as conn:
         conn.execute(table.insert().values(**values))
-
-
-def test_tag_slug_uniqueness_enforced_by_db(sqlite_engine):
-    t = Tag.__table__
-    _insert(sqlite_engine, t, id=uuid4(), slug="dup-slug", name="First")
-    with pytest.raises(IntegrityError):
-        _insert(sqlite_engine, t, id=uuid4(), slug="dup-slug", name="Second")
-
-
-def test_song_tag_composite_uniqueness_enforced_by_db(sqlite_engine):
-    t = SongTag.__table__
-    song_id, tag_id = uuid4(), uuid4()
-    _insert(sqlite_engine, t, song_id=song_id, tag_id=tag_id)
-    with pytest.raises(IntegrityError):
-        _insert(sqlite_engine, t, song_id=song_id, tag_id=tag_id)
-
-
-def test_usage_event_uniqueness_enforced_by_db(sqlite_engine):
-    # DEC-0006 §8 / R-006: at most one billable finalisation per song.
-    t = UsageEvent.__table__
-    song_id, user_id = uuid4(), uuid4()
-    _insert(
-        sqlite_engine, t,
-        id=uuid4(), user_id=user_id, song_id=song_id,
-        event_type="separation_succeeded",
-    )
-    with pytest.raises(IntegrityError):
-        _insert(
-            sqlite_engine, t,
-            id=uuid4(), user_id=user_id, song_id=song_id,
-            event_type="separation_succeeded",
-        )
 
 
 def test_daily_usage_uniqueness_enforced_by_db(sqlite_engine):

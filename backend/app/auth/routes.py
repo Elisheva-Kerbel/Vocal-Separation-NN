@@ -100,8 +100,7 @@ def signup(
     """Create an active local account and sign it in.
 
     Open signup, local demo/dev only (D6): no invite, no email verification and no
-    password reset in this phase.  The new account starts ``active`` with
-    ``profile_visibility='hidden'`` — private by default.
+    password reset in this phase.  The new account starts ``active``.
     """
     email = _normalise_email(payload.email)
     if "@" not in email or len(email) > MAX_EMAIL_LENGTH or email.startswith("@"):

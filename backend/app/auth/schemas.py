@@ -73,6 +73,19 @@ class AuthMessage(BaseModel):
     message: str
 
 
+class ForgotPasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = ""
+    _coerce_text = field_validator("email", mode="before")(_text_only)
+
+
+class ResetPasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    token: str = ""
+    password: str = ""
+    _coerce_text = field_validator("token", "password", mode="before")(_text_only)
+
+
 class GoogleLoginRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     credential: str = ""

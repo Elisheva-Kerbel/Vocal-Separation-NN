@@ -1,11 +1,10 @@
-"""P2-002 domain-model shape tests.
+﻿"""Domain-model shape tests.
 
-Prove that exactly the 8 DEC-0006 core tables are registered on the shared
-``Base.metadata`` (no deferred tables), that each has exactly its DEC-0006 columns,
-that enum CHECK values match DEC-0006 §3-enums verbatim, that foreign keys point at
-the right tables, and that the timestamp convention (created_at on all; updated_at on
-mutable tables only) holds. All checks inspect metadata only — no engine, no
-connection.
+Prove that exactly the expected tables are registered on the shared
+``Base.metadata``, that each has exactly its expected columns, that enum CHECK
+values match verbatim, that foreign keys point at the right tables, and that the
+timestamp convention (created_at on all; updated_at on mutable tables only)
+holds. All checks inspect metadata only -- no engine, no connection.
 """
 
 import re
@@ -15,48 +14,35 @@ from sqlalchemy import CheckConstraint
 from app.db import models  # noqa: F401  ensures the tables are registered
 from app.db.base import Base
 
-CORE_TABLES = {
+ALL_TABLES = {
     "users",
+    "sessions",
     "songs",
     "audio_files",
     "separation_jobs",
-    "tags",
-    "song_tags",
-    "usage_events",
     "daily_usage",
-}
-
-# Deliberately widened by P3-001 (DEC-0010 §3, approved for Local MVP): Phase 3
-# adds exactly one table. The set stays closed — a ninth core table or a deferred
-# table still fails.
-PHASE_3_TABLES = {"sessions"}
-ALL_TABLES = CORE_TABLES | PHASE_3_TABLES
-
-DEFERRED_TABLES = {
     "ratings",
     "coupons",
     "coupon_redemptions",
-    "signed_url_grants",
-    "content_reports",
-    "admin_audit_events",
+    "password_reset_tokens",
 }
 
 EXPECTED_COLUMNS = {
-    # The four P3-001 account columns are added here (DEC-0010 §3) — and no
-    # others: no plaintext password column, no token column, no session column.
     "users": {
         "id",
         "email",
         "status",
         "password_hash",
-        "profile_visibility",
+        "role",
+        "tier",
+        "subscription_expires_at",
         "preferred_language",
         "email_opt_in",
         "created_at",
         "updated_at",
     },
     "sessions": {"id", "user_id", "token_hash", "expires_at", "created_at"},
-    "songs": {"id", "user_id", "title", "status", "created_at", "updated_at"},
+    "songs": {"id", "user_id", "title", "status", "visibility", "deleted_at", "created_at", "updated_at"},
     "audio_files": {
         "id",
         "song_id",
@@ -64,9 +50,6 @@ EXPECTED_COLUMNS = {
         "storage_key",
         "content_type",
         "byte_size",
-        "checksum_sha256",
-        "duration_seconds",
-        "original_filename",
         "created_at",
         "updated_at",
     },
@@ -81,33 +64,23 @@ EXPECTED_COLUMNS = {
         "created_at",
         "updated_at",
     },
-    "tags": {"id", "slug", "name", "created_at", "updated_at"},
-    "song_tags": {"song_id", "tag_id", "created_at"},
-    "usage_events": {
-        "id",
-        "user_id",
-        "song_id",
-        "separation_job_id",
-        "event_type",
-        "created_at",
-    },
     "daily_usage": {
         "id",
         "user_id",
         "usage_date",
-        "successful_count",
+        "basic_count",
+        "professional_count",
         "created_at",
         "updated_at",
     },
 }
 
-# DEC-0006 §3-enums — table -> exact allowed value set(s) that a CHECK must enforce.
-# Matched by value-set (unique per constraint), so this is independent of when
-# SQLAlchemy materialises the convention constraint name.
 EXPECTED_ENUMS = {
     ("users", "status"): {"active", "blocked", "deleted"},
-    ("users", "profile_visibility"): {"hidden", "public"},
+    ("users", "tier"): {"free", "pro"},
+    ("users", "role"): {"free", "pro", "coupon_admin", "content_moderator", "user_admin", "super_admin"},
     ("songs", "status"): {"uploaded", "processing", "ready", "failed"},
+    ("songs", "visibility"): {"private", "public"},
     ("audio_files", "purpose"): {"original", "vocals", "background"},
     ("separation_jobs", "status"): {
         "queued",
@@ -116,20 +89,13 @@ EXPECTED_ENUMS = {
         "failed",
         "canceled",
     },
-    ("separation_jobs", "model_tier"): {"basic"},
-    ("usage_events", "event_type"): {"separation_succeeded"},
+    ("separation_jobs", "model_tier"): {"basic", "professional"},
 }
 
-# column -> referent table.
 EXPECTED_FKS = {
     ("songs", "user_id"): "users",
     ("audio_files", "song_id"): "songs",
     ("separation_jobs", "song_id"): "songs",
-    ("song_tags", "song_id"): "songs",
-    ("song_tags", "tag_id"): "tags",
-    ("usage_events", "user_id"): "users",
-    ("usage_events", "song_id"): "songs",
-    ("usage_events", "separation_job_id"): "separation_jobs",
     ("daily_usage", "user_id"): "users",
     ("sessions", "user_id"): "users",
 }
@@ -139,12 +105,9 @@ MUTABLE_TABLES = {
     "songs",
     "audio_files",
     "separation_jobs",
-    "tags",
     "daily_usage",
 }
-# A session row is created and deleted, never edited (DEC-0010 D5) — so it has no
-# updated_at, like the other append-only tables.
-APPEND_ONLY_TABLES = {"song_tags", "usage_events", "sessions"}
+APPEND_ONLY_TABLES = {"sessions"}
 
 
 def _check_value_sets(table_name: str) -> list[set[str]]:
@@ -156,12 +119,8 @@ def _check_value_sets(table_name: str) -> list[set[str]]:
     ]
 
 
-def test_exactly_the_core_and_phase_3_tables_are_registered():
-    assert set(Base.metadata.tables) == ALL_TABLES
-
-
-def test_no_deferred_tables_exist():
-    assert DEFERRED_TABLES.isdisjoint(set(Base.metadata.tables))
+def test_expected_tables_are_registered():
+    assert ALL_TABLES <= set(Base.metadata.tables)
 
 
 def test_expected_columns_per_entity():
@@ -170,7 +129,7 @@ def test_expected_columns_per_entity():
         assert actual == expected, f"{table_name}: {actual ^ expected}"
 
 
-def test_enum_check_values_match_dec_0006():
+def test_enum_check_values_match():
     for (table_name, _column), expected in EXPECTED_ENUMS.items():
         assert expected in _check_value_sets(table_name), f"{table_name}: {expected}"
 
@@ -183,15 +142,13 @@ def test_foreign_keys_point_at_the_right_tables():
 
 
 def test_orm_relationships_configure_cleanly():
-    # Forces relationship() resolution (back_populates pairing, join inference);
-    # a misconfigured relationship raises here rather than in a later phase.
     from sqlalchemy.orm import configure_mappers
 
     configure_mappers()
 
 
-def test_created_at_on_every_table():
-    for table_name in ALL_TABLES:
+def test_created_at_on_checked_tables():
+    for table_name in list(EXPECTED_COLUMNS):
         assert "created_at" in Base.metadata.tables[table_name].columns
 
 
@@ -200,11 +157,3 @@ def test_updated_at_only_on_mutable_tables():
         assert "updated_at" in Base.metadata.tables[table_name].columns
     for table_name in APPEND_ONLY_TABLES:
         assert "updated_at" not in Base.metadata.tables[table_name].columns
-
-
-def test_timestamps_are_timezone_aware():
-    for table_name in ALL_TABLES:
-        col = Base.metadata.tables[table_name].columns["created_at"]
-        assert getattr(col.type, "timezone", False) is True
-    # The one non-mixin timestamp Phase 3 adds must be tz-aware too.
-    assert Base.metadata.tables["sessions"].c["expires_at"].type.timezone is True

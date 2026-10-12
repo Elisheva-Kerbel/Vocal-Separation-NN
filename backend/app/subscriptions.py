@@ -89,11 +89,3 @@ def subscribe(
     )
 
 
-@router.get("/plans")
-def get_plans() -> dict:
-    return {
-        "plans": [
-            {"id": "monthly", "name": "חודשי", "price": PRO_MONTHLY_PRICE, "currency": CURRENCY, "interval": "month"},
-            {"id": "annual", "name": "שנתי", "price": PRO_ANNUAL_PRICE, "currency": CURRENCY, "interval": "year", "savings": PRO_MONTHLY_PRICE * 12 - PRO_ANNUAL_PRICE},
-        ]
-    }

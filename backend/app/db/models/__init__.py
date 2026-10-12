@@ -6,9 +6,9 @@ Existing imports like ``from app.db.models import User, Song`` continue to work.
 from .mixins import CreatedAtMixin, UpdatedAtMixin
 from .user import User, UserSession
 from .song import AudioFile, SeparationJob, Song
-from .social import ContentReport, Rating, SongTag, Tag
-from .billing import Coupon, CouponRedemption, DailyUsage, UsageEvent
-from .admin import AdminAuditEvent, SignedUrlGrant
+from .social import Rating
+from .billing import Coupon, CouponRedemption, DailyUsage
+from .password_reset import PasswordResetToken
 
 __all__ = [
     # Mixins
@@ -22,16 +22,11 @@ __all__ = [
     "SeparationJob",
     "Song",
     # Social
-    "ContentReport",
     "Rating",
-    "SongTag",
-    "Tag",
     # Billing
     "Coupon",
     "CouponRedemption",
     "DailyUsage",
-    "UsageEvent",
-    # Admin
-    "AdminAuditEvent",
-    "SignedUrlGrant",
+    # Password Reset
+    "PasswordResetToken",
 ]

@@ -11,8 +11,6 @@ from app.quotas import get_usage_info
 from app.admin import router as admin_router
 from app.auth import router as auth_router
 from app.config import SERVICE_NAME
-from app.coupons import router as coupons_router
-from app.demo import router as demo_router
 from app.library import router as library_router
 from app.public import router as public_router
 from app.settings_routes import router as settings_router
@@ -30,13 +28,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(demo_router)
 app.include_router(auth_router)
 app.include_router(upload_router)
 app.include_router(songs_router)
 app.include_router(library_router)
 app.include_router(public_router)
-app.include_router(coupons_router)
 app.include_router(admin_router)
 app.include_router(settings_router)
 app.include_router(subscriptions_router)

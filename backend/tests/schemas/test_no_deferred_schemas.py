@@ -1,9 +1,8 @@
 """P2-003 no-deferred / no-internal-schema tests (DEC-0007 §4, §9, §11.9, §11.10).
 
-Prove P2-003 created NO schema for the entities DEC-0007 §4 excludes (SongTag,
-UsageEvent, DailyUsage, and the deferred Rating / Coupon / CouponRedemption /
-SignedUrlGrant / ContentReport / AdminAuditEvent), NO internal storage-key schema
-(DEC-0007 §9), and NO API route / service surface — and that the schema layer pulls
+Prove P2-003 created NO schema for the entities DEC-0007 §4 excludes (DailyUsage,
+and the deferred Rating / Coupon / CouponRedemption), NO internal storage-key schema
+(DEC-0007 §9), and NO API route / service surface -- and that the schema layer pulls
 no storage / queue / AI client.
 """
 
@@ -24,22 +23,16 @@ APPROVED_CLASSES = {
     "SongRead",
     "AudioFileRead",
     "SeparationJobRead",
-    "TagRead",
     "CommonMessage",
 }
 
 # Entities that must NOT get a schema in P2-003 (DEC-0007 §4) — checked both as the
 # bare entity name and as a ``*Read`` schema name.
 DEFERRED_ENTITIES = {
-    "SongTag",
-    "UsageEvent",
     "DailyUsage",
     "Rating",
     "Coupon",
     "CouponRedemption",
-    "SignedUrlGrant",
-    "ContentReport",
-    "AdminAuditEvent",
 }
 
 

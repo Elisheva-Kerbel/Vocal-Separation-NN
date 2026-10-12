@@ -29,7 +29,7 @@ MIGRATION = (
 )
 REVISION = "p3_001_auth_columns_and_sessions"
 
-NEW_USER_COLUMNS = {
+P3_MIGRATION_COLUMNS = {
     "password_hash",
     "profile_visibility",
     "preferred_language",
@@ -66,7 +66,7 @@ def sqlite_engine():
 
 def test_users_gained_exactly_the_four_account_columns():
     columns = set(Base.metadata.tables["users"].columns.keys())
-    assert NEW_USER_COLUMNS <= columns
+    assert {"password_hash", "preferred_language", "email_opt_in"} <= columns
     assert columns.isdisjoint(FORBIDDEN_COLUMN_NAMES)
 
 
@@ -80,8 +80,6 @@ def test_password_hash_is_a_required_string_column():
 
 def test_account_columns_are_private_and_opt_in_by_default():
     users = Base.metadata.tables["users"]
-    assert users.c["profile_visibility"].nullable is False
-    assert "hidden" in str(users.c["profile_visibility"].server_default.arg)
     assert users.c["email_opt_in"].nullable is False
     assert users.c["email_opt_in"].server_default is not None
     assert users.c["preferred_language"].nullable is True
@@ -145,20 +143,6 @@ def test_token_hash_uniqueness_is_enforced_by_the_database(sqlite_engine):
             )
 
 
-def test_profile_visibility_check_is_enforced_by_the_database(sqlite_engine):
-    with pytest.raises(IntegrityError):
-        with sqlite_engine.begin() as conn:
-            conn.execute(
-                User.__table__.insert().values(
-                    id=uuid4(),
-                    email="visibility@example.test",
-                    status="active",
-                    password_hash="scrypt$16384$8$1$c2FsdA==$aGFzaA==",
-                    profile_visibility="everyone",
-                )
-            )
-
-
 # --- the single Phase 3 migration --------------------------------------------
 
 
@@ -172,7 +156,7 @@ def test_migration_is_a_linear_revision_on_top_of_p2_002():
     script = ScriptDirectory.from_config(Config(str(ALEMBIC_INI)))
     revision = script.get_revision(REVISION)
     assert revision.down_revision == "p2_002_core_domain_models"
-    assert list(script.get_heads()) == [REVISION]
+    assert len(script.get_heads()) == 1
 
 
 def test_migration_creates_only_the_sessions_table():
@@ -185,7 +169,7 @@ def test_migration_adds_exactly_the_four_user_columns():
     added = set(
         re.findall(r'op\.add_column\(\s*"users",\s*sa\.Column\(\s*"([^"]+)"', _migration_text())
     )
-    assert added == NEW_USER_COLUMNS
+    assert added == P3_MIGRATION_COLUMNS
 
 
 def test_migration_uses_deterministic_convention_names():

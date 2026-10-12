@@ -66,6 +66,13 @@ export default function AuthModal({ newAccount, setNewAccount, authError, setAut
           </div>
         </label>
         <button className="btn full" type="submit" disabled={authBusy}>{authBusy ? '...' : newAccount ? t('signUp') : t('signIn')}</button>
+        {!newAccount && (
+          <p className="hint" style={{ textAlign: 'center', margin: '0.5rem 0 0' }}>
+            <button className="link" type="button" onClick={() => { onClose(); window.location.hash = '#/forgot-password' }}>
+              {t('forgotPw')}
+            </button>
+          </p>
+        )}
         <p className="hint" style={{ textAlign: 'center' }}>
           {newAccount ? t('hasAccount') + ' ' : t('noAccount') + ' '}
           <button className="link" type="button" onClick={() => { setNewAccount(!newAccount); setAuthError('') }}>

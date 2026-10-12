@@ -17,7 +17,7 @@ from app.constants import (
     SongStatus,
     Visibility,
 )
-from app.db.models import ContentReport, Rating, Song, User
+from app.db.models import Rating, Song, User
 from app.helpers import api_error, get_audio_file_or_404, get_public_song_or_404, validate_purpose
 
 router = APIRouter(prefix="/public", tags=["public"])
@@ -43,11 +43,6 @@ class PublicListResponse(BaseModel):
 class RateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     score: int = Field(ge=1, le=5)
-
-
-class ReportRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    reason: str = Field(max_length=256)
 
 
 class PublishRequest(BaseModel):
@@ -161,7 +156,6 @@ def publish_song(
         raise api_error(400, "rights_required", "You must confirm you have the rights.")
 
     song.visibility = Visibility.PUBLIC
-    song.rights_confirmed = True
     db.commit()
 
     from app.tasks import send_new_song_emails
@@ -208,15 +202,3 @@ def rate_song(
     return {"message": "Rating saved."}
 
 
-@router.post("/songs/{song_id}/report")
-def report_song(
-    song_id: uuid.UUID,
-    payload: ReportRequest,
-    user: User = Depends(current_user),
-    db: DbSession = Depends(get_db),
-) -> dict:
-    get_public_song_or_404(db, song_id)
-
-    db.add(ContentReport(song_id=song_id, reporter_id=user.id, reason=payload.reason))
-    db.commit()
-    return {"message": "Report submitted."}

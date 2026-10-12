@@ -90,13 +90,16 @@ def test_alembic_config_and_script_directory_load():
 
 
 def test_migration_revisions_are_exactly_the_approved_ones():
-    # One revision per approved DB task: P2-002 the core domain models (DEC-0006),
-    # P3-001 the auth columns and sessions table (DEC-0010 §3). Nothing else.
     versions = ALEMBIC_DIR / "versions"
-    assert sorted(p.name for p in versions.glob("*.py")) == [
+    expected = {
         "p2_002_core_domain_models.py",
         "p3_001_auth_columns_and_sessions.py",
-    ]
+        "p4_p11_full_platform.py",
+        "p12_quota_split.py",
+        "p13_password_reset_tokens.py",
+        "p14_remove_dead_tables_columns.py",
+    }
+    assert set(p.name for p in versions.glob("*.py")) == expected
     assert (versions / ".gitkeep").is_file()
 
 

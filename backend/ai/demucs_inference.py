@@ -33,6 +33,7 @@ def _device():
 def _load_vocals_model():
     """Load and cache only the vocals specialist from the htdemucs_ft bag."""
     if "model" not in _CACHE:
+        import torch
         from demucs.pretrained import get_model
 
         bag = get_model(DEMUCS_MODEL)
@@ -43,6 +44,7 @@ def _load_vocals_model():
             i for i, w in enumerate(bag.weights) if w[vocals_idx] == 1.0
         )
         sub = bag.models[specialist_idx].eval()
+        sub = sub.to(memory_format=torch.channels_last)
         _CACHE["model"] = sub
         _CACHE["vocals_idx"] = sub.sources.index("vocals")
         _CACHE["sr"] = sub.samplerate
@@ -59,6 +61,8 @@ def run_demucs_separation(input_path: str, output_dir: str) -> dict[Stem, str]:
     import soundfile as sf
     import torch
     from demucs.apply import apply_model
+
+    torch.set_num_threads(os.cpu_count() or 4)
 
     model, vocals_idx, sr_model = _load_vocals_model()
     device = _device()
@@ -85,6 +89,7 @@ def run_demucs_separation(input_path: str, output_dir: str) -> dict[Stem, str]:
         sources = apply_model(
             model, wav_norm[None], device=device,
             shifts=0, overlap=0.1, progress=False,
+            num_workers=2, segment=20,
         )
 
     sources = sources[0] * ref.std() + ref.mean()

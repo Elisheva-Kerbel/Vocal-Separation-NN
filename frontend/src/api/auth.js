@@ -97,3 +97,13 @@ export function googleLogin(credential) {
 export function signOut() {
   return post('/auth/logout')
 }
+
+/** Request a password reset email. */
+export function forgotPassword(email) {
+  return post('/auth/forgot-password', { email })
+}
+
+/** Reset password with a token. */
+export function resetPassword(token, password) {
+  return post('/auth/reset-password', { token, password })
+}

@@ -15,7 +15,6 @@ no route, no service, no ORM passthrough. Fields are named explicitly and
 """
 
 from datetime import datetime
-from decimal import Decimal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -68,9 +67,6 @@ class AudioFileRead(BaseModel):
     purpose: str
     content_type: str
     byte_size: int
-    checksum_sha256: str | None
-    duration_seconds: Decimal | None
-    original_filename: str | None
     created_at: datetime
 
 
@@ -93,13 +89,3 @@ class SeparationJobRead(BaseModel):
     updated_at: datetime
 
 
-class TagRead(BaseModel):
-    """Client-facing tag view (DEC-0007 §5.5). ``updated_at`` is intentionally not
-    exposed."""
-
-    model_config = _READ_CONFIG
-
-    id: UUID
-    slug: str
-    name: str
-    created_at: datetime
