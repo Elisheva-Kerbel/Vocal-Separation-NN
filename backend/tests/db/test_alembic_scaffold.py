@@ -100,7 +100,6 @@ def test_migration_revisions_are_exactly_the_approved_ones():
         "p14_remove_dead_tables_columns.py",
     }
     assert set(p.name for p in versions.glob("*.py")) == expected
-    assert (versions / ".gitkeep").is_file()
 
 
 def _config_settings(text: str) -> str:

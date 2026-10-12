@@ -97,7 +97,7 @@ def _existing_input(tmp_path) -> Path:
 # --- argument validation -------------------------------------------------------
 
 
-@pytest.mark.parametrize("tier", ["Basic", "Professional"])
+@pytest.mark.parametrize("tier", ["basic", "professional"])
 def test_accepts_valid_tiers_via_simulated_success(tier, tmp_path, monkeypatch):
     # CLI accepts Basic and Professional; the simulated success path returns 0
     # and produces vocals/background outputs + a success metrics JSON.
@@ -121,7 +121,7 @@ def test_accepts_valid_tiers_via_simulated_success(tier, tmp_path, monkeypatch):
     assert data["modelTier"] == tier
 
 
-@pytest.mark.parametrize("bad_tier", ["Free", "Pro", "Premium", "basic", "BASIC", " Basic "])
+@pytest.mark.parametrize("bad_tier", ["Free", "Pro", "Premium", "Basic", "BASIC", " basic "])
 def test_rejects_invalid_model_tiers(bad_tier, tmp_path):
     # Invalid logical tiers are rejected by argparse (exit code 2) before any run.
     with pytest.raises(SystemExit) as exc:
@@ -190,7 +190,7 @@ def test_rejects_checkpoint_and_storage_like_flags(extra, tmp_path):
                 "--output-dir",
                 str(tmp_path / "out"),
                 "--model-tier",
-                "Basic",
+                "basic",
                 *extra,
             ]
         )
@@ -211,7 +211,7 @@ def test_missing_input_fails_safely(tmp_path):
             "--output-dir",
             str(out),
             "--model-tier",
-            "Basic",
+            "basic",
         ]
     )
     assert code == cli.EXIT_FAILURE
@@ -224,7 +224,7 @@ def test_real_path_decode_not_implemented(tmp_path):
     # With an existing input and no injected fakes, the first AI boundary
     # (decode) is a placeholder -> safe "<step>_not_implemented" failure metrics.
     out = tmp_path / "out"
-    metrics = cli.run_benchmark(str(_existing_input(tmp_path)), str(out), "Basic")
+    metrics = cli.run_benchmark(str(_existing_input(tmp_path)), str(out), "basic")
     assert metrics.success is False
     assert metrics.failure_reason == "decode_not_implemented"
     assert (out / "metrics.json").is_file()
@@ -238,7 +238,7 @@ def test_inference_not_implemented_writes_failure_metrics(tmp_path, monkeypatch)
     # is genuinely at the inference step and metrics JSON is written.
     monkeypatch.setattr(audio_io, "load_audio", lambda source: audio_io.AudioBuffer())
     out = tmp_path / "out"
-    metrics = cli.run_benchmark(str(_existing_input(tmp_path)), str(out), "Professional")
+    metrics = cli.run_benchmark(str(_existing_input(tmp_path)), str(out), "professional")
     assert metrics.success is False
     assert metrics.failure_reason == "inference_not_implemented"
     data = json.loads((out / "metrics.json").read_text(encoding="utf-8"))
@@ -260,7 +260,7 @@ def test_failure_metrics_are_safe_and_have_no_leaks(tmp_path):
     # Failure metrics carry only a safe coded reason and leak no checkpoint ref,
     # path, storage key, URL, secret or traceback in any value.
     out = tmp_path / "out"
-    cli.run_benchmark(str(_existing_input(tmp_path)), str(out), "Basic")
+    cli.run_benchmark(str(_existing_input(tmp_path)), str(out), "basic")
     data = json.loads((out / "metrics.json").read_text(encoding="utf-8"))
     assert data["failure_reason"] in _SAFE_FAILURE_REASONS
     for value in _string_values(data):
@@ -279,7 +279,7 @@ def test_failure_output_streams_hide_internal_reference(tmp_path, capsys):
             "--output-dir",
             str(tmp_path / "out"),
             "--model-tier",
-            "Basic",
+            "basic",
         ]
     )
     captured = capsys.readouterr()
@@ -296,7 +296,7 @@ def test_simulated_success_produces_outputs_and_full_metrics(tmp_path, monkeypat
     # JSON shape (all required keys, populated timings/sizes) without real AI.
     _inject_fake_success(monkeypatch)
     out = tmp_path / "out"
-    metrics = cli.run_benchmark(str(_existing_input(tmp_path)), str(out), "Basic")
+    metrics = cli.run_benchmark(str(_existing_input(tmp_path)), str(out), "basic")
 
     assert metrics.success is True
     assert metrics.failure_reason is None
@@ -336,7 +336,7 @@ def test_simulated_success_output_has_no_leaks(tmp_path, monkeypatch, capsys):
             "--output-dir",
             str(out),
             "--model-tier",
-            "Basic",
+            "basic",
         ]
     )
     combined = capsys.readouterr().out.lower()
@@ -358,7 +358,7 @@ def test_exit_zero_on_success(tmp_path, monkeypatch):
             "--output-dir",
             str(tmp_path / "out"),
             "--model-tier",
-            "Basic",
+            "basic",
         ]
     )
     assert code == 0
@@ -372,7 +372,7 @@ def test_nonzero_exit_on_safe_failure(tmp_path):
             "--output-dir",
             str(tmp_path / "out"),
             "--model-tier",
-            "Basic",
+            "basic",
         ]
     )
     assert code != 0
@@ -414,7 +414,7 @@ def test_local_flag_without_root_fails_safely_and_hides_path(tmp_path, monkeypat
             "--output-dir",
             str(out),
             "--model-tier",
-            "Basic",
+            "basic",
             "--use-local-model",
         ]
     )
@@ -440,7 +440,7 @@ def test_local_flag_professional_is_not_implemented(tmp_path, monkeypatch):
     metrics = cli.run_benchmark(
         str(_existing_input(tmp_path)),
         str(out),
-        "Professional",
+        "professional",
         use_local_model=True,
     )
     assert metrics.success is False
@@ -466,7 +466,7 @@ def test_new_local_flags_reject_pathlike_values(extra, tmp_path):
                 "--output-dir",
                 str(tmp_path / "out"),
                 "--model-tier",
-                "Basic",
+                "basic",
                 *extra,
             ]
         )
@@ -477,6 +477,6 @@ def test_default_behavior_unchanged_without_local_flag(tmp_path):
     # Regression: with no --use-local-model, the Basic real path is still the
     # existing placeholder boundary -> decode_not_implemented (behavior intact).
     out = tmp_path / "out"
-    metrics = cli.run_benchmark(str(_existing_input(tmp_path)), str(out), "Basic")
+    metrics = cli.run_benchmark(str(_existing_input(tmp_path)), str(out), "basic")
     assert metrics.success is False
     assert metrics.failure_reason == "decode_not_implemented"

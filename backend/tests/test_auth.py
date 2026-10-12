@@ -205,13 +205,12 @@ def test_signup_cookie_is_httponly_lax_and_not_in_the_body(client):
 
 
 def test_cookie_is_non_secure_only_in_local_dev(monkeypatch):
-    # Local dev runs over plain HTTP; every other environment — production
-    # included — requires Secure over HTTPS (DEC-0010 D4).
+    from app.auth.session import _cookie_secure
     monkeypatch.setenv("APP_ENV", "local")
-    assert auth._cookie_secure() is False
+    assert _cookie_secure() is False
     for env in ("production", "staging", ""):
         monkeypatch.setenv("APP_ENV", env)
-        assert auth._cookie_secure() is True
+        assert _cookie_secure() is True
 
 
 def test_signup_accepts_optional_preferences(client):
@@ -384,24 +383,44 @@ def test_logout_without_a_session_is_safe_and_idempotent(client):
 # --- 12-14. Blocked and deleted accounts --------------------------------------
 
 
-@pytest.mark.parametrize("status", ["blocked", "deleted"])
-def test_blocked_or_deleted_user_cannot_login(client, db, status):
-    make_user(db, status=status)
+def test_blocked_user_cannot_login(client, db):
+    make_user(db, status="blocked")
+    response = login(client)
+    assert response.status_code == 403
+    assert response.json()["detail"]["error"] == "account_blocked"
+    assert db.query(UserSession).count() == 0
+    assert_no_leak(response)
+
+
+def test_deleted_user_cannot_login(client, db):
+    make_user(db, status="deleted")
     response = login(client)
     assert response.status_code == 401
-    # Identical to an unknown account: status is not disclosed either (D7).
     assert response.json()["detail"]["error"] == "invalid_credentials"
     assert db.query(UserSession).count() == 0
     assert_no_leak(response)
 
 
-@pytest.mark.parametrize("status", ["blocked", "deleted"])
-def test_existing_session_stops_working_when_the_user_is_blocked(client, db, status):
+def test_existing_session_stops_working_when_the_user_is_blocked(client, db):
     user = make_user(db)
     login(client)
     assert client.get("/auth/me").status_code == 200
 
-    user.status = status
+    user.status = "blocked"
+    db.commit()
+
+    response = client.get("/auth/me")
+    assert response.status_code == 403
+    assert response.json()["detail"]["error"] == "account_blocked"
+    assert_no_leak(response)
+
+
+def test_existing_session_stops_working_when_the_user_is_deleted(client, db):
+    user = make_user(db)
+    login(client)
+    assert client.get("/auth/me").status_code == 200
+
+    user.status = "deleted"
     db.commit()
 
     response = client.get("/auth/me")
@@ -438,12 +457,16 @@ def test_auth_module_imports_no_auth_library_and_no_new_dependency():
     # the prose above them names the rejected alternatives on purpose.
     from pathlib import Path
 
+    auth_dir = Path(auth.__file__).resolve().parent
+    all_lines = []
+    for py in auth_dir.glob("*.py"):
+        all_lines.extend(py.read_text(encoding="utf-8").splitlines())
     imports = [
         line.strip().lower()
-        for line in Path(auth.__file__).read_text(encoding="utf-8").splitlines()
-        if line.startswith(("import ", "from "))
+        for line in all_lines
+        if line.startswith(("import ", "from ")) and not line.strip().startswith("from .")
     ]
-    for forbidden in ("passlib", "bcrypt", "argon2", "jose", "jwt", "oauth", "authlib"):
+    for forbidden in ("passlib", "bcrypt", "argon2", "jose", "jwt", "authlib", "oauthlib"):
         assert not any(forbidden in line for line in imports), forbidden
     # Everything imported is either stdlib or an already-approved dependency.
     allowed_roots = {

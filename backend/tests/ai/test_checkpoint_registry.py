@@ -35,11 +35,11 @@ _LEAK_MARKERS = (
 
 
 def test_basic_resolves_to_internal_entry():
-    assert registry.resolve_checkpoint("Basic") == "basic-placeholder"
+    assert registry.resolve_checkpoint("basic") == "basic-placeholder"
 
 
 def test_professional_resolves_to_internal_entry():
-    assert registry.resolve_checkpoint("Professional") == "professional-placeholder"
+    assert registry.resolve_checkpoint("professional") == "professional-placeholder"
 
 
 def test_enum_members_resolve():
@@ -52,7 +52,7 @@ def test_enum_members_resolve():
 
 
 def test_only_basic_and_professional_tiers_exist():
-    assert {tier.value for tier in ModelTier} == {"Basic", "Professional"}
+    assert {tier.value for tier in ModelTier} == {"basic", "professional"}
     assert len(ModelTier) == 2
 
 
@@ -66,11 +66,10 @@ def test_only_basic_and_professional_tiers_exist():
         "Admin",
         "Experimental",
         "Custom",
-        # Strict, no normalization: wrong case / padding is not accepted.
-        "basic",
-        "professional",
         "BASIC",
-        " Basic ",
+        "Basic",
+        "Professional",
+        " basic ",
     ],
 )
 def test_unknown_tiers_are_rejected(tier):
@@ -131,7 +130,7 @@ def test_invalid_tier_error_is_safe():
         registry.resolve_checkpoint("Premium")
     msg = str(exc.value)
     # Lists the safe accepted tiers...
-    assert "Basic" in msg and "Professional" in msg
+    assert "basic" in msg and "professional" in msg
     # ...and leaks no internal reference.
     assert "placeholder" not in msg.lower()
 
