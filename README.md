@@ -1,3 +1,15 @@
+# VocalSplit
+
+A web platform that splits a song into vocals and background music with a neural network. A team project. (Summary in English, full documentation in Hebrew below.)
+
+- **Separation:** a U-Net model that predicts masks on STFT spectrograms (Basic tier), and Meta's Demucs (Professional tier)
+- **Backend:** FastAPI, Celery workers with Redis, PostgreSQL, MinIO storage with signed URLs
+- **Frontend:** React with Vite
+- **Access:** email and password or Google OAuth, role based admin panel
+- **Run:** Docker Compose
+
+---
+
 # VocalSplit - הפרדת שירים לווקאלים ורקע
 
 פלטפורמה להפרדת שירים לשני ערוצים: **ווקאלים** (קול) ו**רקע** (מוזיקה).
