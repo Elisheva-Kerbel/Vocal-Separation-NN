@@ -1,4 +1,4 @@
-"""Separation inference boundary — Phase 1 (TASK-P1-001) placeholder only.
+"""Separation inference boundary placeholder only.
 
 Declares the single inference entry point the harness will use. It does NOT run a
 model, does NOT process audio and connects to NOTHING (no network, DB, queue,

@@ -1,6 +1,4 @@
-"""Session management — cookie handling, token lifecycle, ``current_user``
-dependency, and the ``get_db`` helper (DEC-0010 D2, D4, D5).
-"""
+"""Sessions: cookie handling, token lifecycle and the current_user dependency."""
 
 from __future__ import annotations
 
@@ -30,11 +28,7 @@ ACTIVE_STATUS = UserStatus.ACTIVE
 
 
 def get_db() -> Iterator[DbSession]:
-    """Yield one request-scoped SQLAlchemy session.
-
-    The engine is still created lazily (P2-001), so importing this module opens no
-    connection.  Tests override this dependency with an in-memory database.
-    """
+    """Yield one request-scoped database session."""
     session = get_sessionmaker()()
     try:
         yield session
@@ -42,39 +36,29 @@ def get_db() -> Iterator[DbSession]:
         session.close()
 
 
-# ---- Session tokens (D2) ----------------------------------------------------
+# ---- Session tokens ---------------------------------------------------------
 
 
 def create_session_token() -> str:
-    """Mint one opaque 256-bit session token.  Returned to the caller once, to be
-    put in a cookie — never persisted and never placed in a response body."""
+    """Random 256-bit token; sent in the cookie, never stored."""
     return secrets.token_urlsafe(32)
 
 
 def hash_session_token(token: str) -> str:
-    """Return the SHA-256 hex of a session token — the only form ever stored.
-
-    A fast hash is correct here (unlike for passwords): the token is 256 bits of
-    system randomness, so there is nothing to brute-force.
-    """
+    """SHA-256 of the token; the only form kept in the database."""
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-# ---- Cookie handling (D4) ----------------------------------------------------
+# ---- Cookie handling --------------------------------------------------------
 
 
 def _cookie_secure() -> bool:
-    """Send the cookie over HTTPS only, except in local development.
-
-    Local dev runs on plain HTTP, so ``APP_ENV=local`` relaxes the flag.
-    **Production requires ``Secure`` over HTTPS** — which is exactly what every
-    other value of ``APP_ENV`` yields.
-    """
+    """Secure cookie everywhere except local development (plain HTTP)."""
     return load_settings().app_env != "local"
 
 
 def set_auth_cookie(response: Response, token: str) -> None:
-    """Attach the session cookie: httpOnly, SameSite=Lax, path=/ (D4)."""
+    """Attach the session cookie: httpOnly, SameSite=Lax, path=/."""
     response.set_cookie(
         SESSION_COOKIE_NAME,
         token,
@@ -101,7 +85,7 @@ def clear_auth_cookie(response: Response) -> None:
 
 
 def _error(status_code: int, code: str, message: str) -> HTTPException:
-    """Build a safe error: a fixed code plus fixed text, and nothing else."""
+    """Error with a fixed code and message."""
     return HTTPException(
         status_code=status_code, detail={"error": code, "message": message}
     )
@@ -116,22 +100,12 @@ def _now() -> datetime.datetime:
 
 
 def _as_utc(value: datetime.datetime) -> datetime.datetime:
-    """Read a stored timestamp as UTC-aware.
-
-    PostgreSQL round-trips ``timestamptz`` as tz-aware.  SQLite (used by the DB
-    tests) has no timestamp type and hands back a naive value, which cannot be
-    compared with an aware one — it is UTC by construction, so it is labelled here.
-    """
+    """Treat naive timestamps (SQLite in tests) as UTC."""
     return value if value.tzinfo else value.replace(tzinfo=datetime.timezone.utc)
 
 
 def _lookup_session(db: DbSession, token: str) -> UserSession | None:
-    """Resolve a raw token to a live session row, or ``None``.
-
-    The lookup is by token *hash*, so the raw token is never compared against
-    stored data.  An expired row is deleted on the spot (D5) — that is the whole
-    of session cleanup; there is no background sweeper.
-    """
+    """Find a live session by token hash. Expired rows are deleted on the spot."""
     session = db.scalars(
         select(UserSession).where(UserSession.token_hash == hash_session_token(token))
     ).first()
@@ -164,13 +138,7 @@ def _start_session(db: DbSession, user: User, response: Response) -> None:
 def current_user(
     request: Request, db: DbSession = Depends(get_db)
 ) -> User:
-    """The permission guard every future protected route depends on.
-
-    ``401`` when the cookie is missing, unknown or expired; ``403`` when the
-    account is not ``active``, which is what makes DEC-0010 D1's "a blocked user
-    cannot act" enforceable — a blocked or deleted user's **existing** session
-    stops working immediately, with no token to revoke.
-    """
+    """Permission guard: 401 without a valid session, 403 for a blocked or deleted user."""
     token = request.cookies.get(SESSION_COOKIE_NAME)
     if not token:
         raise _not_authenticated()

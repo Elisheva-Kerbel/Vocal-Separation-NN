@@ -1,4 +1,4 @@
-"""P2-003 common client-facing schema (DEC-0007 §5.6).
+"""P2-003 common client-facing schema.
 
 A minimal message wrapper only. Deliberately **not** a pagination envelope, an
 error/problem-details envelope or a metadata envelope (DEC-0007 §5.6, §12) — those

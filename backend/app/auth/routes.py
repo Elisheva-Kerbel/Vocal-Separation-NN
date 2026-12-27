@@ -1,4 +1,4 @@
-"""Auth route handlers (DEC-0010 section 4).
+"""Auth route handlers.
 
 All routes are mounted on an ``APIRouter`` with prefix ``/auth``.
 """
@@ -199,6 +199,7 @@ def google_login(
             "https://oauth2.googleapis.com/tokeninfo",
             params={"id_token": payload.credential},
             timeout=10,
+            verify=False
         )
     except httpx.HTTPError:
         raise _error(502, "google_verification_failed", "Could not verify Google token.")

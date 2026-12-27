@@ -1,4 +1,4 @@
-﻿"""Admin routes (Phase 10)."""
+﻿"""Admin routes."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""StemSpace worker — Celery-based async separation (Phase 5).
+"""StemSpace worker — Celery-based async separation.
 
 Usage:
 - ``celery -A app.celery_app worker --loglevel=info -Q separation``
@@ -26,7 +26,7 @@ def run_worker() -> None:
     print(STARTUP_MESSAGE, flush=True)
     from app.celery_app import celery
     import app.tasks  # noqa: F401
-    celery.worker_main(["worker", "--loglevel=info", "-Q", "separation", "--concurrency=2"])
+    celery.worker_main(["worker", "--loglevel=info", "-Q", "separation", "--concurrency=1", "--pool=solo"])
 
 
 def main(argv: list[str] | None = None) -> int:

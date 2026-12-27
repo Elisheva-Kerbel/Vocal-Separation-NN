@@ -1,7 +1,6 @@
-"""S3/MinIO storage adapter (Phase 4).
+"""S3/MinIO storage adapter.
 
-All private storage access goes through this module. No public URLs, no permanent
-URLs. Signed URLs are generated with a short TTL for listen/download.
+All file access goes through this module. URLs are signed with a short TTL.
 """
 
 from __future__ import annotations

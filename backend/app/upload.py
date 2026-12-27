@@ -1,4 +1,4 @@
-"""Upload API (Phase 4) -- authenticated file upload to private storage."""
+"""Upload API: authenticated file upload to private storage."""
 
 from __future__ import annotations
 

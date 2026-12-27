@@ -1,4 +1,4 @@
-"""P2-003 read-only, client-facing core schemas (DEC-0007 §3, §5).
+"""P2-003 read-only, client-facing core schemas.
 
 The external Pydantic v2 contract for the P2-002 core entities. Each schema
 deliberately exposes a *safe subset* of its model's columns — the omission of a

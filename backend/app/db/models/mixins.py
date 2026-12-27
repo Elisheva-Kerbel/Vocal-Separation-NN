@@ -1,4 +1,4 @@
-"""Timestamp mixins (DEC-0006 section 3).
+"""Timestamp mixins.
 
 Two flat mixins (no hierarchy): every table carries ``created_at``; mutable
 tables also carry ``updated_at``.

@@ -1,4 +1,4 @@
-"""Auth package — local MVP authentication (Phase 3).
+"""Auth package — local MVP authentication.
 
 Re-exports the public API so that existing imports like
 ``from app.auth import current_user, get_db`` continue to work unchanged.

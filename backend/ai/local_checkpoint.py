@@ -1,4 +1,4 @@
-"""Local prototype checkpoint resolution (P1-004B) — server-side only.
+"""Local prototype checkpoint resolution — server-side only.
 
 Resolves the **local, out-of-band** checkpoint that the Basic local prototype
 adapter will load *later* (real load is P1-004C). This module:

@@ -1,4 +1,4 @@
-"""My Library routes (Phase 8) — personal song history and soft delete."""
+"""My Library routes — personal song history and soft delete."""
 
 from __future__ import annotations
 

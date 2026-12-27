@@ -1,4 +1,4 @@
-"""Song and result routes (Phase 6)."""
+"""Song and result routes."""
 
 from __future__ import annotations
 

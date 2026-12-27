@@ -1,4 +1,4 @@
-"""Request / response models for auth (DEC-0010 D9).
+"""Request / response models for auth.
 
 Defined here, not in ``app/schemas``, to keep the class set closed per DEC-0007.
 """

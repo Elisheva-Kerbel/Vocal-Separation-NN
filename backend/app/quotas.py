@@ -1,4 +1,4 @@
-"""Quota enforcement (Phase 7 / Phase 12 split)."""
+"""Daily quota enforcement."""
 
 from __future__ import annotations
 

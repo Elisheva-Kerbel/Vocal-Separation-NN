@@ -1,1 +1,1 @@
-"""StemSpace backend application package (Phase 0 skeleton)."""
+"""StemSpace backend application package."""

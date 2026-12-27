@@ -1,4 +1,4 @@
-"""AI model vocabulary — Phase 1 model tiers and output stems.
+"""AI model vocabulary model tiers and output stems.
 
 Defines the minimal, framework-free types the benchmark harness shares: the two
 output stems and the accepted, logical model tiers. No model is loaded,

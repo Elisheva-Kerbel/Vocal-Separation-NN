@@ -1,4 +1,4 @@
-"""Public Library routes (Phase 9) -- discovery, publish/unpublish, ratings, reports."""
+"""Public Library routes -- discovery, publish/unpublish, ratings, reports."""
 
 from __future__ import annotations
 

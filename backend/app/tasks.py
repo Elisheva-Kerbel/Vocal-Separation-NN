@@ -1,4 +1,4 @@
-"""Celery tasks -- async separation (Phase 5)."""
+"""Celery tasks: separation and notification emails."""
 
 from __future__ import annotations
 

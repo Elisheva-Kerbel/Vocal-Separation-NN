@@ -1,12 +1,6 @@
-"""Demucs-based separation for the Professional tier.
+"""Professional tier: Demucs htdemucs_ft, vocals specialist only.
 
-Uses Meta's htdemucs_ft model -- the state-of-the-art open-source music source
-separation model. It produces 4 stems (vocals, drums, bass, other) but we only
-keep vocals and background (drums + bass + other mixed back together) to match
-the project's two-stem contract.
-
-Heavy deps (demucs, torch, torchaudio) are imported lazily so importing this
-module is cheap.
+Background is the mix minus the vocals. Heavy libraries are imported lazily.
 """
 
 from __future__ import annotations
@@ -52,11 +46,7 @@ def _load_vocals_model():
 
 
 def run_demucs_separation(input_path: str, output_dir: str) -> dict[Stem, str]:
-    """Separate input_path into Vocals + Background using Demucs htdemucs_ft.
-
-    Runs only the vocals specialist (about 4x faster than the full bag).
-    Background is computed as mix minus vocals.
-    """
+    """Separate input_path into vocals and background with the vocals specialist."""
     import librosa
     import soundfile as sf
     import torch
@@ -85,11 +75,13 @@ def run_demucs_separation(input_path: str, output_dir: str) -> dict[Stem, str]:
     ref = wav.mean(0)
     wav_norm = (wav - ref.mean()) / (ref.std() + 1e-8)
 
+    seg = getattr(model, "segment", 7.8)
+
     with torch.inference_mode():
         sources = apply_model(
             model, wav_norm[None], device=device,
             shifts=0, overlap=0.1, progress=False,
-            num_workers=2, segment=20,
+            num_workers=0, segment=seg,
         )
 
     sources = sources[0] * ref.std() + ref.mean()

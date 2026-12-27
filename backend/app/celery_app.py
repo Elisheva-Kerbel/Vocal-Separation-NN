@@ -1,4 +1,4 @@
-"""Celery application (Phase 5)."""
+"""Celery application and worker warm-up."""
 
 import numpy as np
 from celery import Celery

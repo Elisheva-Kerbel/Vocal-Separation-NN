@@ -1,4 +1,4 @@
-"""Checkpoint registry — server-side modelTier -> internal reference (P1-002).
+"""Checkpoint registry — server-side modelTier -> internal reference.
 
 Checkpoint selection is **server-side only**. A client may request a *logical*
 ``ModelTier`` (Basic or Professional) and nothing else; it never sends — and

@@ -1,25 +1,6 @@
-"""Local Basic prototype inference adapter (P1-004B).
+"""Basic tier inference: load the local SmallUNet checkpoint and separate a file.
 
-The minimal boundary the benchmark can call *later* (P1-004C) to run the approved
-local Basic model on a local audio file and return exactly the two in-scope stems
-(**Vocals + Background**). It ties together the pieces without doing any real work
-in P1-004B:
-
-- :func:`load_local_model` — resolve the internal checkpoint path (server-side,
-  never exposed), build the architecture and load weights **safely**;
-- :func:`separate_waveform` — run the model and split into vocals/background;
-- :func:`run_local_separation` — the adapter entry point used by the CLI.
-
-Heavy deps (torch / numpy / librosa / soundfile) are imported **lazily** inside
-the functions, so importing this module needs none of them. No checkpoint is
-loaded and no audio is processed at import time. Local prototype only (DEC-0004):
-not production-approved, not a Professional tier, connects to nothing (no API, DB,
-queue, Redis, S3/MinIO, frontend or worker).
-
-Path safety: the checkpoint path is resolved and used **only inside this backend
-runtime**; it is never returned to callers, printed, put in metrics, or included
-in exception messages. Callers pass a boolean ``use_best_model`` selector — never
-a checkpoint path, filename, URL or storage key.
+Heavy libraries are imported inside the functions.
 """
 
 from __future__ import annotations
@@ -34,7 +15,7 @@ from .local_checkpoint import (  # noqa: F401  (re-exported for callers/tests)
 )
 from .model import Stem
 
-# Fixed local output filenames for the two in-scope stems (never extra stems).
+# Output file names for the two stems.
 _OUTPUT_FILENAMES = {
     Stem.VOCALS: "vocals.wav",
     Stem.BACKGROUND: "background.wav",
@@ -47,7 +28,7 @@ _TORCH_MISSING_MESSAGE = (
 
 
 class LocalDependencyError(LocalModelError):
-    """A required local-prototype dependency (e.g. torch) is unavailable. No path."""
+    """torch is not installed."""
 
 
 def _safe_torch_load(torch, checkpoint_path):
@@ -56,15 +37,7 @@ def _safe_torch_load(torch, checkpoint_path):
 
 
 def load_local_model(use_best_model: bool):
-    """Resolve, build and load the local Basic prototype model. Server-side only.
-
-    Resolves the internal checkpoint path from the boolean selector (config is
-    checked first, so a missing ``LOCAL_MODEL_ROOT`` fails safely *before* any
-    torch import), builds the architecture and loads weights via
-    :func:`_safe_torch_load`. Returns an eval-mode ``torch.nn.Module``. The
-    resolved path is never returned or logged. Not exercised in P1-004B tests
-    (they mock this); real loading happens in P1-004C.
-    """
+    """Build the model and load the checkpoint. The path stays on the server."""
     checkpoint_path = local_checkpoint.resolve_checkpoint_path(use_best_model)
     try:
         import torch
@@ -84,7 +57,7 @@ def load_local_model(use_best_model: bool):
 
 
 def _predict_mask(model, mag_tensor, chunk_frames=256, overlap=16, batch_size=4):
-    """Run the model in time-chunks for lower peak memory and better cache use."""
+    """Run the model on 256-frame chunks to keep memory low."""
     import torch
 
     F, Tt = mag_tensor.shape[-2:]
@@ -105,12 +78,7 @@ def _predict_mask(model, mag_tensor, chunk_frames=256, overlap=16, batch_size=4)
 
 
 def separate_waveform(model, waveform):
-    """Run the model on a mono ``waveform`` and return (vocals, background).
-
-    Uses chunked inference for lower peak memory (about 1 GB vs 2.6 GB) and
-    about 3x faster forward pass. Background is computed as waveform minus
-    vocals, skipping a redundant ISTFT.
-    """
+    """Separate a mono waveform into (vocals, background)."""
     import numpy as np
     import torch
 
@@ -130,16 +98,7 @@ def separate_waveform(model, waveform):
 def run_local_separation(
     input_path: str, output_dir: str, *, use_best_model: bool
 ) -> dict[Stem, str]:
-    """Adapter entry point: separate ``input_path`` into Vocals + Background WAVs.
-
-    Loads the local model (server-side checkpoint resolution), decodes the local
-    audio, separates it and writes exactly two output files, returning a mapping
-    of :class:`ai.model.Stem` to its **local** output path (server-side; the CLI
-    never surfaces these to users/metrics as checkpoint info). Raises safe
-    :class:`LocalModelError` subclasses (config / checkpoint / dependency) whose
-    messages contain no local path. In P1-004B this is only driven by mocks; the
-    real end-to-end run is P1-004C.
-    """
+    """Separate input_path and write vocals.wav and background.wav to output_dir."""
     model = load_local_model(use_best_model)
     waveform = audio_io.load_mono(input_path)
     vocals_wave, background_wave = separate_waveform(model, waveform)

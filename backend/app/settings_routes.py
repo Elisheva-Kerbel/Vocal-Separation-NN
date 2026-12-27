@@ -1,4 +1,4 @@
-"""Settings + Account Deletion routes (Phase 11)."""
+"""Settings + Account Deletion routes."""
 
 from __future__ import annotations
 

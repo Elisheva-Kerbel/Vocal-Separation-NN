@@ -1,4 +1,4 @@
-"""Benchmark metrics — shape, JSON contract and writer (P1-003).
+"""Benchmark metrics — shape, JSON contract and writer.
 
 Extends the P1-001 metrics *shape* with the logical model tier and the
 checkpoint cold/warm-start fields, and adds the stable JSON contract plus the

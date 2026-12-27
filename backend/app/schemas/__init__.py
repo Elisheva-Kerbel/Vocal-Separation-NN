@@ -1,4 +1,4 @@
-"""P2-003 read-only Pydantic v2 schema layer (DEC-0007).
+"""P2-003 read-only Pydantic v2 schema layer.
 
 Exactly the six approved client-facing read schemas — no create/update/admin or
 deferred-entity schema, no route, no service (DEC-0007 §2-§4). This package is the
